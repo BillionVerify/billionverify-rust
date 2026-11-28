@@ -1,12 +1,23 @@
 name: release
 
+# Publishes to crates.io with Trusted Publishing: no API token is stored anywhere.
+# crates.io must have a trusted publisher for this repository, this workflow file (release.yml)
+# and the "crates-io" environment.
+
 on:
   push:
     tags: ["v*"]
 
+permissions:
+  contents: read
+
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write # lets crates-io-auth-action exchange the GitHub OIDC token for a short-lived token
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -16,6 +27,9 @@ jobs:
           version="$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')"
           test "v${version}" = "${GITHUB_REF_NAME}"
       - run: cargo test
+      - name: Get a short-lived crates.io token
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
       - run: cargo publish
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
