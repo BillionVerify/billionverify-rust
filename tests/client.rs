@@ -290,10 +290,62 @@ async fn file_job_status_long_polling_and_range() {
     assert_eq!(s.deliverability_buckets.unwrap().strict_deliverable, 8);
     let err = f
         .client
-        .get_file_job_status("job-1", Some(301))
+        .get_file_job_status("job-1", Some(91))
         .await
         .unwrap_err();
     assert!(matches!(err, Error::Validation(_)));
+}
+
+#[tokio::test]
+async fn file_job_status_accepts_90_and_carries_file_name() {
+    let f = fixture().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/verify/file/job-1"))
+        .and(query_param("timeout", "90"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(envelope(
+            json!({"task_id": "job-1", "status": "completed", "file_name": "emails.csv"}),
+        )))
+        .expect(1)
+        .mount(&f.server)
+        .await;
+    let s = f
+        .client
+        .get_file_job_status("job-1", Some(90))
+        .await
+        .unwrap();
+    assert_eq!(s.file_name.as_deref(), Some("emails.csv"));
+}
+
+#[tokio::test]
+async fn list_file_jobs_pages() {
+    let f = fixture().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/verify/file"))
+        .and(query_param("limit", "5"))
+        .and(query_param("status", "completed"))
+        .and(query_param("cursor", "c1"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(envelope(json!({
+            "items": [{"task_id": "job-1", "status": "completed", "file_name": "emails.csv", "valid_emails": 8, "result_download_available": true}],
+            "has_more": true,
+            "next_cursor": "c2"
+        }))))
+        .expect(1)
+        .mount(&f.server)
+        .await;
+    let page = f
+        .client
+        .list_file_jobs(ListFileJobsOptions {
+            limit: Some(5),
+            status: Some("completed".into()),
+            cursor: Some("c1".into()),
+        })
+        .await
+        .unwrap();
+    assert!(page.has_more);
+    assert_eq!(page.next_cursor.as_deref(), Some("c2"));
+    assert_eq!(page.items[0].file_name.as_deref(), Some("emails.csv"));
+    assert_eq!(page.items[0].valid_emails, 8);
+    assert!(page.items[0].result_download_available);
 }
 
 #[tokio::test]

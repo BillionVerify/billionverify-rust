@@ -80,8 +80,15 @@ let status = client
     .wait_for_file_job(&upload.task_id, Duration::from_secs(5), Duration::from_secs(600))
     .await?;
 
-// Or let the server hold the request for up to 300 seconds.
+// Or let the server hold the request for up to 90 seconds; it returns as soon as the job
+// ends or pauses.
 let status = client.get_file_job_status(&upload.task_id, Some(60)).await?;
+println!("{:?} {}", status.file_name, status.status);
+
+// Jobs, newest first (one page; pass next_cursor as cursor while has_more).
+let page = client
+    .list_file_jobs(ListFileJobsOptions { limit: Some(20), status: Some("completed".into()), ..Default::default() })
+    .await?;
 
 // Result CSV, optionally filtered (filters combine with OR).
 let csv = client
@@ -101,13 +108,23 @@ let credits = client.get_credits().await?;
 println!("{} credits left", credits.credits_balance);
 
 let hook = client
-    .create_webhook("https://your-app.com/webhooks/billionverify", &["file.completed".into(), "file.failed".into()])
+    .create_webhook(
+        "https://your-app.com/webhooks/billionverify",
+        &[
+            "file.completed".into(),
+            "file.failed".into(),
+            "domain_search.completed".into(),
+            "domain_search.batch_completed".into(),
+        ],
+    )
     .await?;
 let secret = hook.secret; // returned only here
 
 let hooks = client.list_webhooks().await?;
 client.delete_webhook(&hook.id).await?;
 ```
+
+Events: `file.completed`, `file.failed`, `domain_search.completed` (a domain search ended; `data.status` is `completed`, `completed_with_warning` or `failed`) and `domain_search.batch_completed` (a batch ended, same statuses). Every delivery carries an `X-Webhook-Delivery-ID` header; failed deliveries are retried, so handle the same ID arriving more than once.
 
 ### Verifying webhook deliveries
 
@@ -160,7 +177,7 @@ Every method returns `billionverify::Result<T>`. `Error` has one variant per cas
 | Variant | When |
 | --- | --- |
 | `Authentication` | 401, or an empty API key |
-| `Validation` | 400, or a local check failed (more than 50 emails, `max_emails` out of range, timeout over 300) |
+| `Validation` | 400, or a local check failed (more than 50 emails, `max_emails` out of range, timeout over 90) |
 | `InsufficientCredits` | 402 |
 | `NotFound` | 404 |
 | `RateLimit { info, retry_after }` | 429 after retries ran out |

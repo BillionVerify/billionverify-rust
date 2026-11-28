@@ -548,8 +548,9 @@ impl Client {
         self.upload_file(bytes, &name, options).await
     }
 
-    /// Status of a file job (`GET /v1/verify/file/{job_id}`). `timeout_seconds` (0-300) makes the
-    /// server hold the request until the job finishes or the time is up.
+    /// Status of a file job (`GET /v1/verify/file/{job_id}`). `timeout_seconds` (0-90) makes the
+    /// server hold the request until the job is completed, completed_with_warning, failed,
+    /// cancelled or paused, or the time is up; the status is the same full object either way.
     pub async fn get_file_job_status(
         &self,
         job_id: &str,
@@ -558,9 +559,9 @@ impl Client {
         let mut query = Vec::new();
         let mut timeout = None;
         if let Some(t) = timeout_seconds {
-            if t > 300 {
+            if t > 90 {
                 return Err(Error::validation(
-                    "Timeout must be between 0 and 300 seconds",
+                    "Timeout must be between 0 and 90 seconds",
                 ));
             }
             if t > 0 {
@@ -651,8 +652,8 @@ impl Client {
             .await
     }
 
-    /// Create a webhook (`POST /v1/webhooks`). `events` are `file.completed` and `file.failed`;
-    /// the URL must be HTTPS. The secret is returned only here.
+    /// Create a webhook (`POST /v1/webhooks`). `events` are any of `file.completed`, `file.failed`,
+    /// `domain_search.completed` and `domain_search.batch_completed`; the URL must be HTTPS. The secret is returned only here.
     pub async fn create_webhook(&self, url: &str, events: &[String]) -> Result<Webhook> {
         self.call(
             Method::POST,
@@ -801,6 +802,23 @@ impl Client {
             None,
         )
         .await
+    }
+
+    /// List file jobs, newest first (`GET /v1/verify/file`). Pass `next_cursor` as `cursor`
+    /// while `has_more` is true.
+    pub async fn list_file_jobs(&self, options: ListFileJobsOptions) -> Result<FileJobPage> {
+        let mut query = Vec::new();
+        if let Some(v) = options.limit {
+            query.push(("limit", v.to_string()));
+        }
+        if let Some(v) = options.status {
+            query.push(("status", v));
+        }
+        if let Some(v) = options.cursor {
+            query.push(("cursor", v));
+        }
+        self.call(Method::GET, "/v1/verify/file", &query, Body::None, None)
+            .await
     }
 
     /// List batch domain searches (`GET /v1/domain/search/batch`).

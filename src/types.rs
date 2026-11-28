@@ -83,6 +83,17 @@ pub struct ListBatchesOptions {
     pub cursor: Option<String>,
 }
 
+/// Options for [`Client::list_file_jobs`](crate::Client::list_file_jobs).
+#[derive(Debug, Clone, Default)]
+pub struct ListFileJobsOptions {
+    /// Page size, 1-100 (server default 20).
+    pub limit: Option<u32>,
+    /// Only jobs in this status, for example `completed`.
+    pub status: Option<String>,
+    /// Cursor from a previous page's `next_cursor`.
+    pub cursor: Option<String>,
+}
+
 /// MX IP reputation attached to a verification result. Display-only.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(default)]
@@ -291,6 +302,8 @@ pub struct RuntimeHints {
 pub struct FileJobStatus {
     /// Job id.
     pub task_id: String,
+    /// Original name of the uploaded file.
+    pub file_name: Option<String>,
     /// `preparing`, `pending`, `running`, `processing`, `merging`, `paused`, `completed`,
     /// `completed_with_warning`, `failed` or `cancelled`.
     pub status: String,
@@ -532,6 +545,60 @@ pub struct DomainSearchBatch {
     pub progress: DomainSearchBatchProgress,
     /// Credits charged so far.
     pub credits_charged: i64,
+}
+
+/// One job in `GET /v1/verify/file`: a subset of [`FileJobStatus`].
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct FileJobListItem {
+    /// Job id.
+    pub task_id: String,
+    /// Same values as [`FileJobStatus::status`].
+    pub status: String,
+    /// Original name of the uploaded file.
+    pub file_name: Option<String>,
+    /// Progress, 0-100.
+    pub progress: i64,
+    /// Total addresses.
+    pub total_emails: i64,
+    /// Addresses processed.
+    pub processed_emails: i64,
+    /// Valid addresses.
+    pub valid_emails: i64,
+    /// Invalid addresses.
+    pub invalid_emails: i64,
+    /// Role addresses.
+    pub role_emails: i64,
+    /// Catch-all addresses.
+    pub catchall_emails: i64,
+    /// Unknown addresses.
+    pub unknown_emails: i64,
+    /// Risky addresses.
+    pub risky_emails: i64,
+    /// Disposable addresses.
+    pub disposable_emails: i64,
+    /// Start time.
+    pub started_at: Option<String>,
+    /// End time.
+    pub completed_at: Option<String>,
+    /// Why the job failed.
+    pub error_message: Option<String>,
+    /// Whether the result file can be downloaded.
+    pub result_download_available: bool,
+    /// API download URL of the results CSV (completed jobs).
+    pub download_url: Option<String>,
+}
+
+/// One page of file jobs, newest first.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct FileJobPage {
+    /// Jobs on this page.
+    pub items: Vec<FileJobListItem>,
+    /// Whether more pages follow.
+    pub has_more: bool,
+    /// Cursor of the next page.
+    pub next_cursor: Option<String>,
 }
 
 /// One page of batch domain searches.

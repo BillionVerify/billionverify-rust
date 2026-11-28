@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- New `list_file_jobs(ListFileJobsOptions)` for `GET /v1/verify/file`: one page of file jobs, newest first, as `FileJobPage` with `FileJobListItem` items, `has_more` and `next_cursor`.
+- `get_file_job_status` accepts a timeout of 0-90 seconds (was 0-300). The server returns as soon as the job is completed, completed_with_warning, failed, cancelled or paused, with the same full status.
+- `FileJobStatus` gains `file_name`.
+- `create_webhook` documents the `domain_search.completed` and `domain_search.batch_completed` events.
+
 ## 1.0.1
 
 - Webhook verification: the timestamp window no longer overflows on extreme timestamps (checked arithmetic), negative timestamps are rejected, and an empty secret never verifies.
