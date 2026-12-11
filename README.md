@@ -4,6 +4,8 @@ Official Rust client for the [BillionVerify](https://billionverify.com) email ve
 
 It covers every operation of the API: single and batch verification, the free disposable check, file verification jobs, credits, webhooks, domain search and batch domain search.
 
+Need to check a list without writing code? The free [BillionVerify Email Checker](https://billionverify.com/email-checker) checks lists of up to 1,000 addresses: it tests format, domain mail records, disposable domains and role names. No sign-up or credit card needed.
+
 ## Installation
 
 ```toml
@@ -193,6 +195,11 @@ Requests are retried on 429, 500, 502 and 503: after the `Retry-After` header fo
 2. Run `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`.
 3. Commit, tag `vX.Y.Z` and push the tag. The `release` workflow runs the checks, then publishes with the `CARGO_REGISTRY_TOKEN` repository secret.
 4. To publish by hand instead: `cargo publish --dry-run`, then `cargo publish`.
+
+## Related links
+
+- [BillionVerify Email Checker](https://billionverify.com/email-checker): free email checker to check if an email address is valid
+- [BillionVerify API documentation](https://billionverify.com/docs)
 
 ## License
 
